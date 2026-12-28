@@ -1,0 +1,73 @@
+<!DOCTYPE html> <!-- 宣告本頁使用 HTML5。 -->
+<html lang="zh-Hant"> <!-- 指定頁面語言為繁體中文。 -->
+<head> <!-- 開始網頁中繼資料區。 -->
+  <meta charset="UTF-8"> <!-- 使用 UTF-8 顯示中文。 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1"> <!-- 讓手機版依裝置寬度排版。 -->
+  <title>便當訂購系統</title> <!-- 設定頁面標題。 -->
+  <style> /* 開始頁面樣式設定。 */
+    :root { font-family: system-ui, "Noto Sans TC", sans-serif; color: #202124; background: #f5f7f5; } /* 設定全站字體與底色。 */
+    body { margin: 0; padding: 24px 14px; } /* 設定頁面外距。 */
+    main { max-width: 620px; margin: 0 auto; background: white; padding: 26px; border-radius: 16px; box-shadow: 0 4px 18px #00000012; } /* 設定表單卡片。 */
+    h1 { margin-top: 0; color: #245b43; } /* 設定主標題。 */
+    label, fieldset { display: block; margin: 16px 0; } /* 讓表單欄位垂直排列。 */
+    input, select, textarea { box-sizing: border-box; width: 100%; padding: 11px; margin-top: 6px; border: 1px solid #c8d0ca; border-radius: 8px; font: inherit; } /* 統一輸入欄位樣式。 */
+    fieldset { border: 1px solid #d5ddd7; border-radius: 8px; padding: 8px 14px; } /* 設定客製化選項邊框。 */
+    fieldset label { margin: 10px 0; } /* 設定核取方塊列距。 */
+    fieldset input { width: auto; margin-right: 8px; } /* 讓核取方塊維持原生寬度。 */
+    #total { font-size: 1.35rem; font-weight: 700; color: #245b43; } /* 強調總金額。 */
+    button { width: 100%; padding: 13px; border: 0; border-radius: 9px; background: #26734d; color: white; font: inherit; font-weight: 700; cursor: pointer; } /* 設定送出按鈕。 */
+    button:disabled { opacity: .6; cursor: wait; } /* 顯示送出處理狀態。 */
+    #status { min-height: 1.5em; } /* 預留訊息顯示空間。 */
+  </style> <!-- 結束頁面樣式設定。 -->
+</head> <!-- 結束網頁中繼資料區。 -->
+<body> <!-- 開始頁面內容。 -->
+  <main> <!-- 建立訂購表單主卡片。 -->
+    <h1>🥡 便當訂購</h1> <!-- 顯示頁面主標題。 -->
+    <form id="orderForm"> <!-- 建立訂單表單。 -->
+      <label>訂購人姓名<input name="customerName" autocomplete="name" maxlength="50" required></label> <!-- 收集訂購人姓名。 -->
+      <label>便當品項<select name="itemKey" id="itemKey" required></select></label> <!-- 顯示餐點選單。 -->
+      <label>數量<input name="quantity" id="quantity" type="number" min="1" max="50" value="1" required></label> <!-- 收集便當數量。 -->
+      <label>手機號碼<input name="phone" type="tel" inputmode="numeric" pattern="09[0-9]{8}" placeholder="0912345678" maxlength="10" required></label> <!-- 收集台灣手機號碼。 -->
+      <label>取餐時間<select name="pickupTime" required><option value="">請選擇時間</option><option>11:00</option><option>11:30</option><option>12:00</option><option>12:30</option><option>13:00</option><option>17:30</option><option>18:00</option><option>18:30</option></select></label> <!-- 提供可選取餐時間。 -->
+      <fieldset> <!-- 開始客製化選項區。 -->
+        <legend>客製化選項</legend> <!-- 顯示客製化區標題。 -->
+        <label><input type="checkbox" name="customizations" value="egg">加滷蛋（+15 元）</label> <!-- 提供加滷蛋選項。 -->
+        <label><input type="checkbox" name="customizations" value="rice">加飯（+10 元）</label> <!-- 提供加飯選項。 -->
+        <label><input type="checkbox" name="customizations" value="spicy">加辣（免費）</label> <!-- 提供加辣選項。 -->
+        <label><input type="checkbox" name="customizations" value="lessRice">少飯（免費）</label> <!-- 提供少飯選項。 -->
+      </fieldset> <!-- 結束客製化選項區。 -->
+      <label>備註提醒<textarea name="note" rows="3" maxlength="300" placeholder="例如：不要香菜、過敏提醒"></textarea></label> <!-- 收集備註與提醒。 -->
+      <p id="total" aria-live="polite">總金額：$0</p> <!-- 即時顯示預估金額。 -->
+      <button id="submitButton" type="submit">送出訂單</button> <!-- 提供送出訂單按鈕。 -->
+      <p id="status" role="status" aria-live="polite"></p> <!-- 顯示送出狀態或錯誤訊息。 -->
+    </form> <!-- 結束訂單表單。 -->
+  </main> <!-- 結束訂購表單主卡片。 -->
+  <script> // 開始前端互動程式。
+    const menu = { chicken: { name: '香烤雞腿便當', price: 120 }, pork: { name: '滷排骨便當', price: 110 }, fish: { name: '椒鹽鯖魚便當', price: 130 }, veggie: { name: '田園蔬食便當', price: 100 } }; // 建立前端餐點與價格清單。
+    const addOnPrices = { egg: 15, rice: 10, spicy: 0, lessRice: 0 }; // 建立客製化加價清單。
+    const form = document.getElementById('orderForm'); // 取得訂單表單。
+    const itemSelect = document.getElementById('itemKey'); // 取得餐點選單。
+    Object.entries(menu).forEach(([key, item]) => { const option = document.createElement('option'); option.value = key; option.textContent = `${item.name}（$${item.price}）`; itemSelect.appendChild(option); }); // 將餐點寫入下拉選單。
+    function updateTotal() { // 定義即時更新總金額函式。
+      const item = menu[itemSelect.value]; // 取得目前選取餐點。
+      const quantity = Number(document.getElementById('quantity').value) || 0; // 取得目前數量。
+      const addOnTotal = [...form.querySelectorAll('input[name="customizations"]:checked')].reduce((sum, checkbox) => sum + addOnPrices[checkbox.value], 0); // 加總勾選的客製化金額。
+      document.getElementById('total').textContent = `總金額：$${item ? (item.price + addOnTotal) * quantity : 0}`; // 顯示目前預估總價。
+    } // 結束即時更新總金額函式。
+    form.addEventListener('input', updateTotal); // 輸入變更時更新金額。
+    form.addEventListener('change', updateTotal); // 選項變更時更新金額。
+    updateTotal(); // 頁面載入後先顯示初始金額。
+    form.addEventListener('submit', event => { // 註冊表單送出處理流程。
+      event.preventDefault(); // 防止瀏覽器重新載入頁面。
+      if (!form.reportValidity()) return; // 若欄位未通過瀏覽器驗證則停止。
+      const data = Object.fromEntries(new FormData(form).entries()); // 收集文字與下拉選單資料。
+      data.customizations = [...form.querySelectorAll('input[name="customizations"]:checked')].map(input => input.value); // 收集所有勾選客製化項目。
+      const button = document.getElementById('submitButton'); // 取得送出按鈕。
+      const status = document.getElementById('status'); // 取得狀態訊息區。
+      button.disabled = true; // 暫停按鈕避免重複送出。
+      status.textContent = '訂單送出中…'; // 顯示送出處理提示。
+      google.script.run.withSuccessHandler(result => { status.textContent = `${result.message} 總金額：$${result.total}`; form.reset(); updateTotal(); button.disabled = false; }).withFailureHandler(error => { status.textContent = `送出失敗：${error.message || error}`; button.disabled = false; }).submitOrder(data); // 呼叫 Apps Script 後端驗證並儲存訂單。
+    }); // 結束表單送出處理流程。
+  </script> <!-- 結束前端互動程式。 -->
+</body> <!-- 結束頁面內容。 -->
+</html> <!-- 結束 HTML 文件。 -->
